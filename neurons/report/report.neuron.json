@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/overfocus/agent-neuron/v0.20.1/spec/neuron.schema.json",
+  "version": 0,
+  "description": "Writes out/<host>-<date>.md: the scores, the fixes by who acts on them with SagBot's suggestions quoted as data, and a prompt for a coding agent holding only the technical fixes, under rules.",
+  "run": ["node", "report.mjs"],
+  "effect": true,
+  "timeout": 10000,
+  "env": ["SAGBOT_OUT"],
+  "may": { "read": [".", "../../lib"], "write": ["../../out"] }
+}

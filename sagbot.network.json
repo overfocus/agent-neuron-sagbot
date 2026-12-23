@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/overfocus/agent-neuron/v0.20.1/spec/network.schema.json",
+  "version": 0,
+  "name": "sagbot",
+  "description": "One request per site: scan it with SagBot's Scan API, sort the fixes into technical, words and policy in code, and write a report with a prompt a coding agent can act on. No model is called.",
+  "neurons": [
+    { "id": "request", "source": true, "description": "{ domain, siteType?: content | app | shop, private?: boolean, maxAgeHours?: number }" },
+    { "id": "scan", "neuron": "neurons/scan/scan.neuron.json", "maxInflight": 1, "description": "One at a time: SagBot allows 3 scans a minute." },
+    { "id": "triage", "neuron": "neurons/triage/triage.neuron.json" },
+    { "id": "report", "neuron": "neurons/report/report.neuron.json" }
+  ],
+  "links": [
+    { "from": "request", "to": "scan" },
+    { "from": "scan", "to": "triage" },
+    { "from": "triage", "to": "report" }
+  ]
+}

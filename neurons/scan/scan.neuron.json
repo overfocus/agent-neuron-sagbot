@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/overfocus/agent-neuron/v0.20.1/spec/neuron.schema.json",
+  "version": 0,
+  "description": "Scans one site with SagBot's Scan API: the stored scan when it is recent (free), else one scan. API errors are part of the answer, never a crash. SAGBOT_FIXTURE answers from a recorded scan and calls nothing.",
+  "run": ["node", "scan.mjs"],
+  "effect": true,
+  "timeout": 150000,
+  "env": ["SAGBOT_TOKEN", "SAGBOT_API", "SAGBOT_FIXTURE"],
+  "may": {
+    "read": [".", "../../lib", "../../fixtures"],
+    "connect": ["api.sagbot.app:443"]
+  }
+}

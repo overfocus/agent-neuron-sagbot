@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/overfocus/agent-neuron/v0.20.1/spec/neuron.schema.json",
+  "version": 0,
+  "description": "Sorts the scan's fixes by who acts on them, in code: technical (a coding agent), words (a person writes them), policy (the owner decides).",
+  "run": ["node", "triage.mjs"],
+  "timeout": 10000,
+  "may": { "read": [".", "../../lib"] }
+}

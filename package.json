@@ -1,0 +1,15 @@
+{
+  "name": "agent-neuron-sagbot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An agent-neuron network around SagBot's Scan API: scan a site, sort the fixes into technical, words and policy, and write a report with a prompt a coding agent can safely act on.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "scan": "node bin/run.mjs",
+    "demo": "node bin/run.mjs --offline example.com",
+    "check": "node bin/run.mjs --check",
+    "test": "node --test test/"
+  }
+}
