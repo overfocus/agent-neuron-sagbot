@@ -82,7 +82,7 @@ cp .env.example neurons/scan/.env    # then paste the token after SAGBOT_TOKEN=
 npm run scan -- yoursite.com
 npm run scan -- yoursite.com another.com --type app      # several sites; content (default), app or shop
 npm run scan -- yoursite.com --private                    # a private scan: no public page, $0.085
-npm run scan -- yoursite.com --max-age 1                  # reuse a stored scan only if under an hour old
+npm run scan -- yoursite.com --max-age 1                  # reuse a complete stored scan only if under an hour old
 ```
 
 **7. Read the report** in `out/`, decide the words and policy items, and paste the fenced
@@ -91,7 +91,9 @@ npm run scan -- yoursite.com --max-age 1                  # reuse a stored scan 
 ## What it costs
 
 From SagBot's docs, at the time of writing: a stored scan is free, so the scan neuron always reads
-`GET /v1/scans/latest` first and only scans when that is missing or older than `--max-age` (24 hours by default).
+`GET /v1/scans/latest` first and only scans when that is missing, incomplete (the site was down or blocked the
+scan) or older than `--max-age` (24 hours by default). SagBot charges for an incomplete scan like any other, so each
+run on a site that stays down can cost one.
 A new scan of your own verified domain is free; otherwise the first 3 scans a day are free and then $0.06 each. A
 private scan is $0.085. Scans are limited to 3 a minute, so the network runs one at a time. The report shows the
 cost of each scan (from `X-Cost-USD`).
@@ -125,7 +127,7 @@ one JSON answer:
 
 | Neuron | Does | Touches |
 |---|---|---|
-| [`scan`](neurons/scan/scan.mjs) | the stored scan when recent, else `POST /v1/scan` with `rescan: false`; after a timeout it reads the stored scan again rather than posting twice (there is no idempotency key). API errors become part of the answer, so one bad site doesn't stop a run over many | `api.sagbot.app`, `SAGBOT_TOKEN` |
+| [`scan`](neurons/scan/scan.mjs) | the stored scan when complete and recent, else `POST /v1/scan` with `rescan: false`; after a timeout it reads the stored scan again rather than posting twice (there is no idempotency key). API errors become part of the answer, so one bad site doesn't stop a run over many | `api.sagbot.app`, `SAGBOT_TOKEN` |
 | [`triage`](neurons/triage/triage.mjs) | sorts the fixes by `RULES`: by check id where SagBot's docs show one, else by the check titles on [sagbot.app/methodology](https://sagbot.app/methodology) | nothing |
 | [`report`](neurons/report/report.mjs) | writes `out/<host>-<date>.md`. Outside text is quoted in fences it cannot close, and only technical fixes reach the prompt | `out/` |
 
