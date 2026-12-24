@@ -74,6 +74,7 @@ const server = createServer((req, res) => {
   req.on('end', () => {
     if (body) call.body = JSON.parse(body);
     const r = routes[`${req.method} ${req.url.split('?')[0]}`] ?? { status: 404, json: { error: { code: 'no_scans_for_host', message: 'none', request_id: 'r0' } } };
+    if (r.hang) return r.hang(); // never answers: the caller times out
     res.writeHead(r.status, { 'Content-Type': 'application/json', ...(r.headers ?? {}) });
     res.end(JSON.stringify(r.json));
   });
@@ -114,6 +115,45 @@ test('scan: an old stored scan means one POST with rescan false, priced from X-C
   assert.deepEqual(calls.map((c) => c.method), ['GET', 'POST']);
   assert.deepEqual(calls[1].body, { domain: 'example.com', site_type: 'app', rescan: false, private: true });
   assert.equal(r.answer.cost, 0.06);
+});
+
+const DOWN = { ...SCAN, complete: false, fail_reason: 'the site did not answer', fixes: [] };
+
+test('scan: a recent stored scan that is incomplete is not reused', async () => {
+  for (const stored of [DOWN, { ...SCAN, complete: undefined }]) {
+    calls = []; routes = {
+      'GET /v1/scans/latest': { status: 200, json: { ...stored, scanned_at: now(), cached: true } },
+      'POST /v1/scan': { status: 200, json: { ...SCAN, scanned_at: now() } },
+    };
+    const r = await scan({ domain: 'example.com' });
+    assert.equal(r.code, 0, r.err);
+    assert.deepEqual(calls.map((c) => c.method), ['GET', 'POST']);
+    assert.equal(calls[1].body.rescan, false);
+    assert.equal(r.answer.scan.complete, true);
+  }
+});
+
+test('scan: a site still down is one new scan, and its incomplete result is the answer', async () => {
+  calls = []; routes = {
+    'GET /v1/scans/latest': { status: 200, json: { ...DOWN, scanned_at: now(), cached: true } },
+    'POST /v1/scan': { status: 200, json: { ...DOWN, scanned_at: now() } },
+  };
+  const r = await scan({ domain: 'example.com' });
+  assert.deepEqual(calls.map((c) => c.method), ['GET', 'POST']);
+  assert.equal(r.answer.scan.fail_reason, 'the site did not answer');
+});
+
+test('scan: after a timeout only a scan newer than the stored one is the answer, complete or not', async () => {
+  const before = { ...DOWN, scanned_at: new Date(Date.now() - 3600_000).toISOString() };
+  const run = async (after) => {
+    calls = []; routes = { 'GET /v1/scans/latest': { status: 200, json: before }, 'POST /v1/scan': { hang: () => { routes['GET /v1/scans/latest'] = after; } } };
+    return (await scan({ domain: 'example.com' }, { SAGBOT_SCAN_TIMEOUT_MS: '300' })).answer;
+  };
+  const same = await run({ status: 200, json: before });
+  assert.match(same.error, /timed out/);
+  assert.deepEqual(calls.map((c) => c.method), ['GET', 'POST', 'GET'], 'never a second POST');
+  assert.equal((await run({ status: 200, json: { ...DOWN, scanned_at: now() } })).scan.complete, false);
+  assert.equal((await run({ status: 200, json: { ...SCAN, scanned_at: now() } })).scan.complete, true);
 });
 
 test('scan: an API error is an answer, not a crash', async () => {
